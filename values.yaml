@@ -3,8 +3,6 @@ dex:
 
   config:
     issuer: https://dex.tilheini.ch
-
-    # Keep sessions, keys and refresh tokens as Kubernetes resources (no database needed).
     storage:
       type: kubernetes
       config:
