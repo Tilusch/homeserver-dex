@@ -14,6 +14,7 @@ renovate.json    # Renovate: chart + GitHub Actions updates
 | App | Client ID | Secret key in `dex-secrets` | Redirect URI |
 |---|---|---|---|
 | Argo CD | `argocd` | `ARGOCD_CLIENT_SECRET` | `https://argocd.tilheini.ch/auth/callback` |
+| Grafana | `grafana` | `GRAFANA_CLIENT_SECRET` | `https://grafana.tilheini.ch/login/generic_oauth` |
 
 ## Secrets
 
