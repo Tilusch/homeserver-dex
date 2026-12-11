@@ -38,6 +38,8 @@ kubectl -n dex create secret generic dex-secrets \
 
 The GitHub OAuth App's **Authorization callback URL** must be `https://dex.tilheini.ch/callback`.
 
+The OAuth App also needs access to the `jonesextra` organisation, because organisations restrict OAuth Apps by default. Either create the app under the organisation (apps the organisation owns always have access), or click **Grant** next to `jonesextra` under **Organization access** the first time you authorize it. Without that, GitHub doesn't show the app private memberships, and Dex refuses members too.
+
 ## Adding an app
 
 1. Add a client under `dex.config.staticClients` in `values.yaml`, with its own `secretEnv` (for example `GRAFANA_CLIENT_SECRET`) and the app's redirect URI.
@@ -50,24 +52,13 @@ The GitHub OAuth App's **Authorization callback URL** must be `https://dex.tilhe
    ```
 3. Configure the app with issuer `https://dex.tilheini.ch`, its client ID and the same secret. Use scopes `openid profile email` and match users by `email`.
 
-Every member of `jonesextra` gets through Dex to every app, so each app still decides by email what a user may do.
+Dex lets every member of `jonesextra` through, so each app still decides by email what a user may do.
 
 ## Who can sign in
 
-The GitHub connector in `values.yaml` has `orgs: [jonesextra]`. Dex checks membership during every login and refuses anyone outside the organisation, so no app ever sees them. That covers every app behind Dex, Grafana included. Argo CD gives other members no role, and Grafana refuses addresses that aren't on its list.
+Only members of the GitHub organisation `jonesextra` can sign in (`orgs` on the GitHub connector in `values.yaml`). Dex refuses everyone else for every app behind it. To check membership, Dex asks GitHub for the `read:org` scope as well as `user:email`.
 
-To check membership, Dex asks GitHub for the `read:org` scope as well as `user:email`. GitHub only answers if the OAuth App may read the organisation's data, and new organisations restrict OAuth Apps by default. So once Dex runs with this setting:
-
-1. Sign in once. GitHub asks you to authorize the OAuth App again because `read:org` is new. Under **Organization access**, click **Grant** next to `jonesextra`, then authorize. An owner grants; a member can only request it.
-2. If you skipped that: GitHub **Settings → Applications → Authorized OAuth Apps**, open the app and click **Grant** next to `jonesextra`. Moving the OAuth App into the organisation also works: apps the organisation owns always have access.
-
-Without that grant GitHub doesn't show the app private memberships, so Dex refuses those members too.
-
-To test it straight away, sign out of Argo CD and Grafana and sign in again. Sessions that are already open don't go back to Dex until they end.
-
-The owner's own login now depends on membership in `jonesextra`. If Dex refuses it, every app's login fails at once. `kubectl` and the argocd CLI on the server don't go through Dex.
-
-To limit sign-in to a team, add `teams: [<team>]` under the organisation. Dex also puts the user's teams into the `groups` claim as `jonesextra:<team>`, but only for clients that request the `groups` scope. Argo CD and Grafana request `openid profile email` and match users by email, so their role mappings don't change.
+To limit sign-in to a team, add `teams: [<team>]` under the organisation. Dex puts the user's teams into the `groups` claim as `jonesextra:<team>`, but only for clients that request the `groups` scope.
 
 ## Check
 
