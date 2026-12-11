@@ -19,6 +19,10 @@ dex:
           clientID: $GITHUB_CLIENT_ID
           clientSecret: $GITHUB_CLIENT_SECRET
           redirectURI: https://dex.tilheini.ch/callback
+          # Only members of these GitHub organisations can sign in. Dex refuses everyone else
+          # before any app sees them, and asks GitHub for the `read:org` scope to check this.
+          orgs:
+            - name: jonesextra
 
     # One entry per app that logs in through Dex.
     # Each client secret comes from an env var (key in the `dex-secrets` Secret).

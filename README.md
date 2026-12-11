@@ -1,6 +1,6 @@
 # homeserver-dex
 
-Dex is the central login for the k3s homeserver. Apps sign in with OIDC against `https://dex.tilheini.ch`, and Dex sends users on to GitHub. It's a wrapper Helm chart, deployed by the `dex` Application in [homeserver-argocd](https://github.com/Tilusch/homeserver-argocd).
+Dex is the central login for the k3s homeserver. Apps sign in with OIDC against `https://dex.tilheini.ch`, and Dex sends users on to GitHub. Only members of the GitHub organisation [`jonesextra`](https://github.com/jonesextra) get through. It's a wrapper Helm chart, deployed by the `dex` Application in [homeserver-argocd](https://github.com/Tilusch/homeserver-argocd).
 
 ```
 Chart.yaml       # depends on dexidp/dex (pins the version)
@@ -38,6 +38,8 @@ kubectl -n dex create secret generic dex-secrets \
 
 The GitHub OAuth App's **Authorization callback URL** must be `https://dex.tilheini.ch/callback`.
 
+The OAuth App also needs access to the `jonesextra` organisation, because organisations restrict OAuth Apps by default. Either create the app under the organisation (apps the organisation owns always have access), or click **Grant** next to `jonesextra` under **Organization access** the first time you authorize it. Without that, GitHub doesn't show the app private memberships, and Dex refuses members too.
+
 ## Adding an app
 
 1. Add a client under `dex.config.staticClients` in `values.yaml`, with its own `secretEnv` (for example `GRAFANA_CLIENT_SECRET`) and the app's redirect URI.
@@ -50,7 +52,13 @@ The GitHub OAuth App's **Authorization callback URL** must be `https://dex.tilhe
    ```
 3. Configure the app with issuer `https://dex.tilheini.ch`, its client ID and the same secret. Use scopes `openid profile email` and match users by `email`.
 
-Without a GitHub organization, Dex can't put users into groups, and any GitHub user can sign in. Each app must therefore grant access by email only.
+Dex lets every member of `jonesextra` through, so each app still decides by email what a user may do.
+
+## Who can sign in
+
+Only members of the GitHub organisation `jonesextra` can sign in (`orgs` on the GitHub connector in `values.yaml`). Dex refuses everyone else for every app behind it. To check membership, Dex asks GitHub for the `read:org` scope as well as `user:email`.
+
+To limit sign-in to a team, add `teams: [<team>]` under the organisation. Dex puts the user's teams into the `groups` claim as `jonesextra:<team>`, but only for clients that request the `groups` scope.
 
 ## Check
 
@@ -69,6 +77,7 @@ kubectl -n dex get pods,ingress,certificate
 - **Pod won't start (`CreateContainerConfigError`):** `dex-secrets` is missing or a key is misspelled. Check with `kubectl -n dex describe pod -l app.kubernetes.io/name=dex`.
 - **GitHub shows "redirect_uri is not associated with this application":** the OAuth App's callback URL isn't `https://dex.tilheini.ch/callback`.
 - **An app says it can't reach the issuer:** the app's pod must reach `dex.tilheini.ch` through the server's public IP. If that fails from inside the cluster, add a CoreDNS rewrite that points `dex.tilheini.ch` at Traefik.
+- **Login ends at "Authentication failed. Please contact your administrator or try again later.":** look for `github: user "<login>" not in required orgs or teams` in the logs. That user isn't a member of `jonesextra`, or the OAuth App has no access to the organisation yet (see [Who can sign in](#who-can-sign-in)).
 - **Logs:** `kubectl -n dex logs deploy/dex`
 
 ## Local preview
