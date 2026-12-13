@@ -1,6 +1,4 @@
 dex:
-  replicaCount: 1
-
   config:
     issuer: https://dex.tilheini.ch
     storage:

@@ -25,7 +25,7 @@ Secrets never go into Git. They live in the `dex-secrets` Secret in the `dex` na
 | `GITHUB_CLIENT_ID` | GitHub OAuth App client ID |
 | `GITHUB_CLIENT_SECRET` | GitHub OAuth App client secret |
 | `ARGOCD_CLIENT_SECRET` | Random secret shared with Argo CD |
-| `GRAFANA_CLIENT_SECRET` | Random secret shared with Grafana (see [homeserver-monitoring](https://github.com/Tilusch/homserver-monitoring)) |
+| `GRAFANA_CLIENT_SECRET` | Random secret shared with Grafana (see [homeserver-monitoring](https://github.com/Tilusch/homeserver-monitoring)) |
 
 ```bash
 kubectl create namespace dex
