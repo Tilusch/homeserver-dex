@@ -6,7 +6,7 @@ Dex is the central login for the k3s homeserver. Apps sign in with OIDC against 
 Chart.yaml       # depends on dexidp/dex (pins the version)
 values.yaml      # Dex config under `dex:` (GitHub connector, clients, ingress + Let's Encrypt cert)
 renovate.json    # Renovate: chart + GitHub Actions updates
-.github/workflows/helm-template.yaml   # CI: renders the chart on every PR
+.github/workflows/helm-template.yaml   # CI: lints and renders the chart and checks the rules on every PR
 ```
 
 ## Connected apps
@@ -61,6 +61,23 @@ Only members of the GitHub organisation `jonesextra` can sign in (`orgs` on the 
 
 To limit sign-in to a team, add `teams: [<team>]` under the organisation. Dex puts the user's teams into the `groups` claim as `jonesextra:<team>`, but only for clients that request the `groups` scope.
 
+## Values
+
+`values.yaml` only sets what differs from the defaults of the dex chart. Each value has a row here that says why it is set:
+
+| `values.yaml` | Why it is set |
+|---|---|
+| `dex.config.issuer` | The public address of Dex. Apps use it as their OIDC issuer. |
+| `dex.config.storage` | ? Dex stores its state as Kubernetes resources in the cluster it runs in. |
+| `dex.config.oauth2.skipApprovalScreen` | ? Skips Dex's own approval page after the GitHub login. |
+| `dex.config.connectors` | GitHub is the only login. The OAuth App's ID and secret come from `dex-secrets`. Only members of the listed GitHub organisations can sign in: Dex refuses everyone else before any app sees them, and asks GitHub for the `read:org` scope to check this. |
+| `dex.config.staticClients` | One entry per app that logs in through Dex. Each client secret comes from an env var, a key in the `dex-secrets` Secret. The `localhost:8085` redirect is for `argocd login --sso` from the CLI. |
+| `dex.envFrom` | Loads the keys of `dex-secrets` as environment variables, see [Secrets](#secrets). |
+| `dex.ingress` | Serves Dex at `dex.tilheini.ch` through Traefik, with a Let's Encrypt certificate from the `letsencrypt-prod` ClusterIssuer. |
+| `dex.resources` | ? Requests only. The chart sets none. |
+
+A row that starts with `?` says what the value does, because nothing records why it is set. The check lets such a row pass and lists it as a warning until somebody fills in the reason.
+
 ## Check
 
 ```bash
@@ -92,6 +109,28 @@ helm template dex . -n dex
 
 Commit `Chart.lock`. `charts/*.tgz` is git-ignored.
 
+## Rules
+
+`AGENTS.md` holds the rules that need judgment. It is the same file in every homeserver repo. The rules a program can decide are checked by `rules/check.py` in [homeserver-argocd](https://github.com/Tilusch/homeserver-argocd): the YAML style, no comments, and a row in the table above for every value. To run it, clone homeserver-argocd next to this repo:
+
+```bash
+pip install -r ../homeserver-argocd/rules/requirements.txt
+```
+```bash
+helm dependency build
+```
+```bash
+python3 ../homeserver-argocd/rules/check.py
+```
+
+CI runs the same check on every pull request, at the commit of homeserver-argocd that `.github/workflows/helm-template.yaml` pins. Before that it adds every chart repository from `Chart.yaml`, because `helm dependency build` only downloads from repositories that Helm knows. On a pull request it also renders the chart twice, from the pull request and from its base, and writes what differs into the summary of the run.
+
 ## Upgrading
 
 Renovate opens a pull request when a new Dex chart is out. To upgrade by hand, bump `version` under `dependencies` in `Chart.yaml`, run `helm dependency update`, then commit and push.
+
+Each chart version ships one version of Dex, its `appVersion`:
+
+```bash
+helm show chart dex --repo https://charts.dexidp.io --version <chart version>
+```
