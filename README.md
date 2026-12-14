@@ -74,7 +74,7 @@ To limit sign-in to a team, add `teams: [<team>]` under the organisation. Dex pu
 | `dex.config.staticClients` | One entry per app that logs in through Dex. Each client secret comes from an env var, a key in the `dex-secrets` Secret. The `localhost:8085` redirect is for `argocd login --sso` from the CLI. |
 | `dex.envFrom` | Loads the keys of `dex-secrets` as environment variables, see [Secrets](#secrets). |
 | `dex.ingress` | Serves Dex at `dex.tilheini.ch` through Traefik, with a Let's Encrypt certificate from the `letsencrypt-prod` ClusterIssuer. |
-| `dex.resources` | ? Requests only. The chart sets none. |
+| `dex.resources` | Reserves what the component needs at least. No limit is set, as in every homeserver repo. |
 
 A row that starts with `?` says what the value does, because nothing records why it is set. The check lets such a row pass and lists it as a warning until somebody fills in the reason.
 
